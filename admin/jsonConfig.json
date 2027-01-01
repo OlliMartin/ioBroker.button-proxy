@@ -1,0 +1,45 @@
+{
+    "type": "tabs",
+    "items": {
+        "buttons": {
+            "type": "panel",
+            "label": "Buttons",
+            "items": {
+                "selectedNamespaces": {
+                    "type": "select",
+                    "label": "Namespaces to show",
+                    "multiple": true,
+                    "options": [],
+                    "sendTo": "getNamespaces"
+                },
+                "proxiedButtons": {
+                    "type": "table",
+                    "label": "Proxied buttons",
+                    "items": [
+                        { "id": "id", "type": "text", "label": "Button state ID", "readOnly": true },
+                        { "id": "profileName", "type": "select", "label": "Profile", "options": [] }
+                    ]
+                }
+            }
+        },
+        "profiles": {
+            "type": "panel",
+            "label": "Button Profiles",
+            "items": {
+                "profiles": {
+                    "type": "jsonEditor",
+                    "label": "Profiles (JSON)",
+                    "default": {
+                        "Hue": {
+                            "name": "Hue",
+                            "doublePressValue": "double",
+                            "triplePressValue": "triple",
+                            "quadruplePressValue": "quadruple",
+                            "ignoreValues": ["release", "0", "false"]
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
