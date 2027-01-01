@@ -1,5 +1,16 @@
 {
-	"button-proxy adapter settings": "Adaptereinstellungen für button-proxy",
-	"option1": "Option1",
-	"option2": "Option2"
+    "Buttons": "Taster",
+    "Button": "Taster",
+    "Button profiles": "Tasterprofile",
+    "Namespaces to show": "Angezeigte Namensräume",
+    "namespaceHelp": "Filtert die Tasterauswahl. Leer zeigt alle. Die Instanz muss laufen.",
+    "mappingHelp": "Nicht aufgeführte und nicht ignorierte Werte werden sofort weitergeleitet.",
+    "Active": "Aktiv",
+    "Profile": "Profil",
+    "Max. gap (ms)": "Max. Abstand (ms)",
+    "Never proxy (comma separated)": "Nie weiterleiten (kommagetrennt)",
+    "Incoming value": "Eingangswert",
+    "Double": "Doppelt",
+    "Triple": "Dreifach",
+    "Quadruple": "Vierfach"
 }

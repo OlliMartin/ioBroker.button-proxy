@@ -1,7 +1,7 @@
 {
   "name": "iobroker.button-proxy",
   "version": "0.0.1",
-  "description": "Allows proxying buttons to enhance behaviour",
+  "description": "Adds double, triple and quadruple press detection to button states",
   "author": {
     "name": "Olli Martin",
     "email": "oss@ollimart.in"
@@ -11,7 +11,10 @@
   "license": "MIT",
   "keywords": [
     "ioBroker",
-    "buttons"
+    "button",
+    "double press",
+    "proxy",
+    "hue"
   ],
   "repository": {
     "type": "git",
@@ -30,20 +33,22 @@
     "@alcalzone/release-script-plugin-license": "^5.2.2",
     "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
     "@iobroker/adapter-dev": "^2.0.0",
+    "@iobroker/dev-server": "^0.9.2",
     "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.6",
     "@tsconfig/node22": "^22.0.8",
     "@types/iobroker": "npm:@iobroker/types@^8.0.5",
     "@types/node": "^22.20.8",
+    "rimraf": "^6.1.7",
     "source-map-support": "^0.5.21",
     "ts-node": "^10.9.2",
     "typescript": "~5.9.3"
   },
-  "main": "src/main.ts",
+  "main": "build/main.js",
   "files": [
     "admin{,/!(src)/**}/!(tsconfig|tsconfig.*|.eslintrc).{json,json5}",
     "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
-    "src/",
+    "build/",
     "www/",
     "io-package.json",
     "LICENSE"
@@ -55,14 +60,15 @@
     "prebuild:ts": "rimraf build",
     "build:ts": "build-adapter ts",
     "watch:ts": "build-adapter ts --watch",
-    "check": "tsc --noEmit",
     "test:unit": "mocha --config test/mocharc.custom.json \"src/**/*.test.ts\"",
     "test:package": "mocha test/package --exit",
     "test:integration": "mocha test/integration --exit",
     "test": "npm run test:unit && npm run test:package",
+    "check": "tsc --noEmit",
+    "lint": "eslint -c eslint.config.mjs .",
     "translate": "translate-adapter",
     "release": "release-script",
-    "lint": "eslint -c eslint.config.mjs ."
+    "dev-server": "dev-server"
   },
   "bugs": {
     "url": "https://github.com/OlliMartin/ioBroker.button-proxy/issues"

@@ -6,8 +6,9 @@ Read this file completely before you change anything. ioBroker changes faster th
 
 ## Project
 
-- Language: TypeScript that Node.js runs directly from `src/` (type stripping, no build step). Use only erasable TypeScript syntax: no `enum`, no `namespace`, no parameter properties. `npm run check` type-checks the code.
+- Language: TypeScript, compiled by `build-adapter` from `src/` into `build/`. Never edit `build/`.
 - Minimum Node.js version: 22. Do not use APIs that are newer.
+- Build output (`build/`, see `.gitignore`) is not in git, and `common.nogit` in `io-package.json` is `true`: users install the adapter from npm only, never from GitHub. Do not commit build output, and do not add a `prepare`, `install` or `postinstall` script that builds; the repository checker rejects those.
 
 | Path | Purpose |
 | --- | --- |
@@ -21,17 +22,22 @@ Read this file completely before you change anything. ioBroker changes faster th
 
 ## Commands
 
+- `npm run build`: build the project. Run it after every change of the sources.
 - `npm run check`: type-check the code.
+- `npm run lint`: ESLint with `@iobroker/eslint-config` and Prettier.
 - `npm test`: unit tests and package tests (`package.json` and `io-package.json`).
 - `npm run test:integration`: starts a real js-controller with the adapter and checks that it runs.
 - `npm run translate`: translates new English texts into all languages (see below).
+- `npm run dev-server -- setup` once, then `npm run dev-server -- watch`: runs the adapter in a local ioBroker test installation with admin.
 - `npm run release patch|minor|major`: creates a release. **Only when the user explicitly asks for it.**
 
 ### Definition of done
 
 A change is finished only when these commands pass, and you have run them yourself:
 
+- `npm run build`
 - `npm run check`
+- `npm run lint`
 - `npm test`
 - `npm run test:integration`
 

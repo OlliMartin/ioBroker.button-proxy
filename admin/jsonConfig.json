@@ -1,43 +1,155 @@
 {
+    "i18n": true,
     "type": "tabs",
     "items": {
-        "buttons": {
+        "buttonsTab": {
             "type": "panel",
             "label": "Buttons",
             "items": {
-                "selectedNamespaces": {
-                    "type": "select",
+                "namespaces": {
+                    "type": "selectSendTo",
                     "label": "Namespaces to show",
+                    "help": "namespaceHelp",
+                    "command": "getNamespaces",
                     "multiple": true,
-                    "options": [],
-                    "sendTo": "getNamespaces"
+                    "noTranslation": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 },
-                "proxiedButtons": {
+                "buttons": {
                     "type": "table",
-                    "label": "Proxied buttons",
                     "items": [
-                        { "id": "id", "type": "text", "label": "Button state ID", "readOnly": true },
-                        { "id": "profileName", "type": "select", "label": "Profile", "options": [] }
-                    ]
+                        {
+                            "type": "checkbox",
+                            "attr": "enabled",
+                            "title": "Active",
+                            "width": "10%",
+                            "default": true
+                        },
+                        {
+                            "type": "autocompleteSendTo",
+                            "attr": "id",
+                            "title": "Button",
+                            "width": "65%",
+                            "command": "getButtons",
+                            "jsonData": "{\"namespaces\": ${JSON.stringify(globalData.namespaces || [])}}",
+                            "noTranslation": true,
+                            "freeSolo": true
+                        },
+                        {
+                            "type": "selectSendTo",
+                            "attr": "profile",
+                            "title": "Profile",
+                            "width": "25%",
+                            "default": "Hue",
+                            "command": "getProfiles",
+                            "jsonData": "{\"profiles\": ${JSON.stringify(globalData.profiles || [])}}",
+                            "noTranslation": true,
+                            "manual": true
+                        }
+                    ],
+                    "uniqueColumns": ["id"],
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         },
-        "profiles": {
+        "profilesTab": {
             "type": "panel",
-            "label": "Button Profiles",
+            "label": "Button profiles",
             "items": {
                 "profiles": {
-                    "type": "jsonEditor",
-                    "label": "Profiles (JSON)",
-                    "default": {
-                        "Hue": {
-                            "name": "Hue",
-                            "doublePressValue": "double",
-                            "triplePressValue": "triple",
-                            "quadruplePressValue": "quadruple",
-                            "ignoreValues": ["release", "0", "false"]
+                    "type": "table",
+                    "items": [
+                        {
+                            "type": "text",
+                            "attr": "name",
+                            "title": "Profile",
+                            "width": "30%"
+                        },
+                        {
+                            "type": "number",
+                            "attr": "windowMs",
+                            "title": "Max. gap (ms)",
+                            "width": "20%",
+                            "default": 1200,
+                            "min": 50,
+                            "max": 10000
+                        },
+                        {
+                            "type": "text",
+                            "attr": "ignore",
+                            "title": "Never proxy (comma separated)",
+                            "width": "50%"
                         }
-                    }
+                    ],
+                    "uniqueColumns": ["name"],
+                    "clone": "name",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "_info": {
+                    "type": "staticText",
+                    "text": "mappingHelp",
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
+                },
+                "mappings": {
+                    "type": "table",
+                    "items": [
+                        {
+                            "type": "selectSendTo",
+                            "attr": "profile",
+                            "title": "Profile",
+                            "width": "24%",
+                            "command": "getProfiles",
+                            "jsonData": "{\"profiles\": ${JSON.stringify(globalData.profiles || [])}}",
+                            "noTranslation": true,
+                            "manual": true
+                        },
+                        {
+                            "type": "text",
+                            "attr": "value",
+                            "title": "Incoming value",
+                            "width": "19%"
+                        },
+                        {
+                            "type": "text",
+                            "attr": "double",
+                            "title": "Double",
+                            "width": "19%"
+                        },
+                        {
+                            "type": "text",
+                            "attr": "triple",
+                            "title": "Triple",
+                            "width": "19%"
+                        },
+                        {
+                            "type": "text",
+                            "attr": "quadruple",
+                            "title": "Quadruple",
+                            "width": "19%"
+                        }
+                    ],
+                    "clone": true,
+                    "xs": 12,
+                    "sm": 12,
+                    "md": 12,
+                    "lg": 12,
+                    "xl": 12
                 }
             }
         }

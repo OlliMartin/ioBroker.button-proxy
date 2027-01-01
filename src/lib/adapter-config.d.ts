@@ -1,14 +1,13 @@
-// This file extends the AdapterConfig type from "@iobroker/types"
-
-// Augment the globally declared type ioBroker.AdapterConfig
+// Augments the global ioBroker namespace with the type of this.config
 declare global {
-	namespace ioBroker {
-		interface AdapterConfig {
-			option1: boolean;
-			option2: string;
-		}
-	}
+    namespace ioBroker {
+        interface AdapterConfig {
+            namespaces: string[];
+            buttons: { enabled: boolean; id: string; profile: string }[];
+            profiles: { name: string; windowMs: number; ignore: string }[];
+            mappings: { profile: string; value: string; double: string; triple: string; quadruple: string }[];
+        }
+    }
 }
 
-// this is required so the above AdapterConfig is found by TypeScript / type checking
 export {};

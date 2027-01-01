@@ -1,88 +1,187 @@
 {
-	"common": {
-		"name": "button-proxy",
-		"version": "0.0.1",
-		"news": {
-			"0.0.1": {
-				"en": "initial release",
-				"de": "Erstveröffentlichung",
-				"ru": "Начальная версия",
-				"pt": "lançamento inicial",
-				"nl": "Eerste uitgave",
-				"fr": "Première version",
-				"it": "Versione iniziale",
-				"es": "Versión inicial",
-				"pl": "Pierwsze wydanie",
-				"uk": "Початкова версія",
-				"zh-cn": "首次出版"
-			}
-		},
-		"titleLang": {
-			"en": "Button Proxy",
-			"de": "Button-Proxy",
-			"ru": "Кнопка Прокси",
-			"pt": "Proxy de botão",
-			"nl": "Knopproxy",
-			"fr": "Bouton Proxy",
-			"it": "Pulsante proxy",
-			"es": "Proxy de botón",
-			"pl": "Przycisk proxy",
-			"uk": "Проксі кнопки",
-			"zh-cn": "按钮代理"
-		},
-		"desc": {
-			"en": "Allows proxying buttons to enhance behaviour",
-			"de": "Ermöglicht Proxy-Schaltflächen zur Verbesserung des Verhaltens",
-			"ru": "Позволяет проксировать кнопки для улучшения поведения",
-			"pt": "Permite botões de proxy para melhorar o comportamento",
-			"nl": "Maakt proxy-knoppen mogelijk om het gedrag te verbeteren",
-			"fr": "Permet aux boutons de proxy d'améliorer le comportement",
-			"it": "Consente l'invio di pulsanti proxy per migliorare il comportamento",
-			"es": "Permite botones de proxy para mejorar el comportamiento",
-			"pl": "Umożliwia korzystanie z przycisków proxy w celu poprawy działania",
-			"uk": "Дозволяє використовувати кнопки проксі для покращення поведінки",
-			"zh-cn": "允许代理按钮来增强行为"
-		},
-		"authors": [
-			"Olli Martin <oss@ollimart.in>"
-		],
-		"keywords": [
-			"buttons"
-		],
-		"licenseInformation": {
-			"type": "free",
-			"license": "MIT"
-		},
-		"platform": "Javascript/Node.js",
-		"icon": "button-proxy.png",
-		"enabled": true,
-		"extIcon": "https://raw.githubusercontent.com/OlliMartin/ioBroker.button-proxy/main/admin/button-proxy.png",
-		"readme": "https://github.com/OlliMartin/ioBroker.button-proxy/blob/main/README.md",
-		"loglevel": "info",
-		"tier": 3,
-		"mode": "daemon",
-		"type": "general",
-		"compact": true,
-		"connectionType": "local",
-		"dataSource": "push",
-		"adminUI": {
-			"config": "json"
-		},
-		"dependencies": [
-			{
-				"js-controller": ">=6.0.11"
-			}
-		],
-		"globalDependencies": [
-			{
-				"admin": ">=7.6.20"
-			}
-		]
-	},
-	"native": {
-		"option1": true,
-		"option2": "42"
-	},
-	"objects": [],
-	"instanceObjects": []
+    "common": {
+        "name": "button-proxy",
+        "version": "0.0.1",
+        "news": {
+            "0.0.1": {
+                "en": "initial release",
+                "de": "Erstveröffentlichung",
+                "ru": "Начальная версия",
+                "pt": "lançamento inicial",
+                "nl": "Eerste uitgave",
+                "fr": "Première version",
+                "it": "Versione iniziale",
+                "es": "Versión inicial",
+                "pl": "Pierwsze wydanie",
+                "uk": "Початкова версія",
+                "zh-cn": "首次出版"
+            }
+        },
+        "titleLang": {
+            "en": "Button Proxy",
+            "de": "Button Proxy",
+            "ru": "Button Proxy",
+            "pt": "Button Proxy",
+            "nl": "Button Proxy",
+            "fr": "Button Proxy",
+            "it": "Button Proxy",
+            "es": "Button Proxy",
+            "pl": "Button Proxy",
+            "uk": "Button Proxy",
+            "zh-cn": "Button Proxy"
+        },
+        "desc": {
+            "en": "Adds double, triple and quadruple press detection to button states",
+            "de": "Erkennt Doppel-, Dreifach- und Vierfachklicks auf Tastern",
+            "ru": "Распознаёт двойные, тройные и четверные нажатия кнопок",
+            "pt": "Deteta toques duplos, triplos e quádruplos em botões",
+            "nl": "Herkent dubbel, drievoudig en viervoudig drukken op knoppen",
+            "fr": "Détecte les appuis doubles, triples et quadruples sur les boutons",
+            "it": "Rileva pressioni doppie, triple e quadruple dei pulsanti",
+            "es": "Detecta pulsaciones dobles, triples y cuádruples en botones",
+            "pl": "Wykrywa podwójne, potrójne i poczwórne naciśnięcia przycisków",
+            "uk": "Розпізнає подвійні, потрійні та чотириразові натискання кнопок",
+            "zh-cn": "为按钮状态添加双击、三击和四击检测"
+        },
+        "authors": [
+            "Olli Martin <oss@ollimart.in>"
+        ],
+        "keywords": [
+            "button",
+            "double press",
+            "proxy",
+            "hue"
+        ],
+        "licenseInformation": {
+            "type": "free",
+            "license": "MIT"
+        },
+        "platform": "Javascript/Node.js",
+        "icon": "button-proxy.png",
+        "enabled": true,
+        "extIcon": "https://raw.githubusercontent.com/OlliMartin/ioBroker.button-proxy/main/admin/button-proxy.png",
+        "readme": "https://github.com/OlliMartin/ioBroker.button-proxy/blob/main/README.md",
+        "loglevel": "info",
+        "tier": 3,
+        "nogit": true,
+        "mode": "daemon",
+        "type": "logic",
+        "compact": true,
+        "connectionType": "local",
+        "dataSource": "push",
+        "adminUI": {
+            "config": "json"
+        },
+        "dependencies": [
+            {
+                "js-controller": ">=6.0.11"
+            }
+        ],
+        "globalDependencies": [
+            {
+                "admin": ">=7.6.20"
+            }
+        ],
+        "messagebox": true,
+        "supportedMessages": {
+            "stateUsages": true
+        }
+    },
+    "native": {
+        "namespaces": [],
+        "buttons": [],
+        "profiles": [
+            {
+                "name": "Hue",
+                "windowMs": 1200,
+                "ignore": "1000,1001,2000,2001,3000,3001,4000,4001"
+            },
+            {
+                "name": "Hue multi",
+                "windowMs": 1200,
+                "ignore": "1000,1001,2000,2001,3000,3001,4000,4001"
+            },
+            {
+                "name": "Boolean",
+                "windowMs": 600,
+                "ignore": "false"
+            }
+        ],
+        "mappings": [
+            {
+                "profile": "Hue",
+                "value": "1002",
+                "double": "1012",
+                "triple": "",
+                "quadruple": ""
+            },
+            {
+                "profile": "Hue",
+                "value": "2002",
+                "double": "2012",
+                "triple": "",
+                "quadruple": ""
+            },
+            {
+                "profile": "Hue",
+                "value": "3002",
+                "double": "3012",
+                "triple": "",
+                "quadruple": ""
+            },
+            {
+                "profile": "Hue",
+                "value": "4002",
+                "double": "4012",
+                "triple": "",
+                "quadruple": ""
+            },
+            {
+                "profile": "Hue multi",
+                "value": "1002",
+                "double": "1012",
+                "triple": "1022",
+                "quadruple": "1032"
+            },
+            {
+                "profile": "Hue multi",
+                "value": "2002",
+                "double": "2012",
+                "triple": "2022",
+                "quadruple": "2032"
+            },
+            {
+                "profile": "Hue multi",
+                "value": "3002",
+                "double": "3012",
+                "triple": "3022",
+                "quadruple": "3032"
+            },
+            {
+                "profile": "Hue multi",
+                "value": "4002",
+                "double": "4012",
+                "triple": "4022",
+                "quadruple": "4032"
+            },
+            {
+                "profile": "Boolean",
+                "value": "true",
+                "double": "2",
+                "triple": "3",
+                "quadruple": "4"
+            }
+        ]
+    },
+    "objects": [],
+    "instanceObjects": [
+        {
+            "_id": "buttons",
+            "type": "folder",
+            "common": {
+                "name": "Proxied buttons"
+            },
+            "native": {}
+        }
+    ]
 }

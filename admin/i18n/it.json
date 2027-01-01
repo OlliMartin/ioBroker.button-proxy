@@ -1,5 +1,16 @@
 {
-	"button-proxy adapter settings": "Impostazioni dell'adattatore per button-proxy",
-	"option1": "opzione1",
-	"option2": "opzione2"
+    "Buttons": "Pulsanti",
+    "Button": "Pulsante",
+    "Button profiles": "Profili pulsante",
+    "Namespaces to show": "Namespace da mostrare",
+    "namespaceHelp": "Filtra l’elenco dei pulsanti. Vuoto mostra tutto. L’istanza deve essere attiva.",
+    "mappingHelp": "I valori non elencati né ignorati vengono inoltrati subito.",
+    "Active": "Attivo",
+    "Profile": "Profilo",
+    "Max. gap (ms)": "Intervallo max. (ms)",
+    "Never proxy (comma separated)": "Non inoltrare mai (separati da virgole)",
+    "Incoming value": "Valore in ingresso",
+    "Double": "Doppio",
+    "Triple": "Triplo",
+    "Quadruple": "Quadruplo"
 }

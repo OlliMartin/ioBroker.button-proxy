@@ -1,5 +1,16 @@
 {
-	"button-proxy adapter settings": "Налаштування адаптера для button-proxy",
-	"option1": "варіант1",
-	"option2": "варіант2"
+    "Buttons": "Кнопки",
+    "Button": "Кнопка",
+    "Button profiles": "Профілі кнопок",
+    "Namespaces to show": "Простори імен для показу",
+    "namespaceHelp": "Фільтрує список кнопок. Порожньо — показати всі. Екземпляр має бути запущений.",
+    "mappingHelp": "Значення поза списком і не ігноровані передаються одразу.",
+    "Active": "Активно",
+    "Profile": "Профіль",
+    "Max. gap (ms)": "Макс. пауза (мс)",
+    "Never proxy (comma separated)": "Не передавати (через кому)",
+    "Incoming value": "Вхідне значення",
+    "Double": "Подвійне",
+    "Triple": "Потрійне",
+    "Quadruple": "Чотириразове"
 }

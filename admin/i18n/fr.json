@@ -1,5 +1,16 @@
 {
-	"button-proxy adapter settings": "Paramètres d'adaptateur pour button-proxy",
-	"option1": "option1",
-	"option2": "option2"
+    "Buttons": "Boutons",
+    "Button": "Bouton",
+    "Button profiles": "Profils de bouton",
+    "Namespaces to show": "Espaces de noms à afficher",
+    "namespaceHelp": "Filtre la liste des boutons. Vide : tout afficher. L’instance doit être active.",
+    "mappingHelp": "Les valeurs non listées et non ignorées sont transmises immédiatement.",
+    "Active": "Actif",
+    "Profile": "Profil",
+    "Max. gap (ms)": "Écart max. (ms)",
+    "Never proxy (comma separated)": "Ne jamais transmettre (séparés par des virgules)",
+    "Incoming value": "Valeur reçue",
+    "Double": "Double",
+    "Triple": "Triple",
+    "Quadruple": "Quadruple"
 }

@@ -1,186 +1,170 @@
-import type { AdapterOptions } from '@iobroker/adapter-core';
-import { Adapter } from '@iobroker/adapter-core';
-import type { DetectOptions, PatternControl, Types } from '@iobroker/type-detector';
-import ChannelDetector from '@iobroker/type-detector';
+import * as utils from '@iobroker/adapter-core';
 
-interface ButtonProfile {
-    name: string;
-    doublePressValue?: string;
-    triplePressValue?: string;
-    quadruplePressValue?: string;
-    ignoreValues: string[];
+import { type Button, findButtons } from './lib/discovery';
+import { PressCounter } from './lib/pressCounter';
+import { buildProfiles, type ProxyValue } from './lib/profile';
+
+/** Above this number of buttons, one subscription for all states is cheaper than one per state */
+const MAX_SINGLE_SUBSCRIPTIONS = 10;
+
+interface Proxy {
+    /** Only state changes with this ack flag count as a press */
+    ack: boolean;
+    counter: PressCounter<ioBroker.Timeout | undefined>;
 }
 
-interface ProxiedButton {
-    id: string;
-    profileName: string;
-    namespace: string;
-}
+class ButtonProxy extends utils.Adapter {
+    private readonly proxies = new Map<string, Proxy>();
 
-class ButtonProxyAdapter extends Adapter {
-    private detector = new ChannelDetector();
-    private proxiedButtons: ProxiedButton[] = [];
-    private profiles: Record<string, ButtonProfile> = {};
-    private wildcardMode = false;
-    private pressTimers: Map<string, NodeJS.Timeout> = new Map();
-    private pressCounts: Map<string, number> = new Map();
-
-    constructor(options: Partial<AdapterOptions> = {}) {
+    public constructor(options: Partial<utils.AdapterOptions> = {}) {
         super({ ...options, name: 'button-proxy' });
         this.on('ready', this.onReady.bind(this));
         this.on('stateChange', this.onStateChange.bind(this));
-
-        this.on('message', async obj => {
-            if (obj.command === 'getNamespaces') {
-                const objects = await this.getForeignObjectsAsync('*', 'state');
-                const namespaces = new Set<string>();
-                for (const id of Object.keys(objects)) {
-                    const parts = id.split('.');
-                    if (parts.length >= 2) {
-                        namespaces.add(`${parts[0]}.${parts[1]}`);
-                    }
-                }
-                this.sendTo(obj.from, obj.command, [...namespaces].sort(), obj.callback);
-            }
-        });
-
+        this.on('message', this.onMessage.bind(this));
         this.on('unload', this.onUnload.bind(this));
     }
 
     private async onReady(): Promise<void> {
-        await this.loadProfiles();
-        await this.discoverAndSubscribeButtons();
-    }
+        const profiles = buildProfiles(this.config.profiles ?? [], this.config.mappings ?? []);
+        const wanted = new Set<string>();
 
-    private async loadProfiles(): Promise<void> {
-        // Profiles come from jsonConfig (this.config.profiles)
-        this.profiles = (this.config as any).profiles || {};
-        if (!this.profiles.Hue) {
-            this.profiles.Hue = {
-                name: 'Hue',
-                doublePressValue: 'double',
-                triplePressValue: 'triple',
-                quadruplePressValue: 'quadruple',
-                ignoreValues: ['release', '0', 'false'],
-            };
-        }
-    }
-
-    private async discoverAndSubscribeButtons(): Promise<void> {
-        const objects = await this.getForeignObjectsAsync('*', 'state');
-        const keys = Object.keys(objects);
-        const usedIds: string[] = [];
-
-        const controls: PatternControl[] =
-            this.detector.detect({
-                objects,
-                id: '',
-                _keysOptional: keys,
-                _usedIdsOptional: usedIds,
-                allowedTypes: ['button'] as Types[],
-            }) ?? [];
-
-        const discoveredButtons: string[] = [];
-        for (const control of controls || []) {
-            const stateId = control.states.find(s => s.id)?.id;
-            if (stateId) {
-                discoveredButtons.push(stateId);
+        for (const row of this.config.buttons ?? []) {
+            if (!row.enabled || !row.id) {
+                continue;
             }
+            const profile = profiles.get(row.profile);
+            const source = await this.getForeignObjectAsync(row.id);
+            if (!profile || source?.type !== 'state' || row.id.startsWith(`${this.namespace}.`)) {
+                this.log.warn(`Skipping "${row.id}": check that the state exists and profile "${row.profile}" too`);
+                continue;
+            }
+
+            const target = `buttons.${row.id.replace(this.FORBIDDEN_CHARS, '_').replace(/\./g, '_')}`;
+            wanted.add(`${this.namespace}.${target}`);
+            await this.extendObjectAsync(target, {
+                type: 'state',
+                common: { name: row.id, type: 'mixed', role: 'value', read: true, write: false },
+                native: { source: row.id },
+            });
+
+            this.proxies.set(row.id, {
+                // writable buttons are pressed by commands, read-only ones report confirmed values
+                ack: !source.common.write,
+                counter: new PressCounter(profile, value => this.writeProxy(target, value), {
+                    set: (callback, ms) => this.setTimeout(callback, ms),
+                    clear: handle => this.clearTimeout(handle),
+                }),
+            });
         }
 
-        // Filter by user opt-in and namespace filter from config
-        const selectedNamespaces: string[] = (this.config as any).selectedNamespaces || [];
-        const optInButtons: ProxiedButton[] = (this.config as any).proxiedButtons || [];
+        await this.removeObsoleteStates(wanted);
 
-        this.proxiedButtons = optInButtons.filter(b => {
-            const nsMatch = selectedNamespaces.length === 0 || selectedNamespaces.some(ns => b.id.startsWith(ns));
-            return nsMatch && discoveredButtons.includes(b.id);
-        });
-
-        this.wildcardMode = this.proxiedButtons.length > 10;
-
-        if (this.wildcardMode) {
+        if (this.proxies.size > MAX_SINGLE_SUBSCRIPTIONS) {
             await this.subscribeForeignStatesAsync('*');
-            this.log.info(`Wildcard mode active: ${this.proxiedButtons.length} buttons proxied`);
         } else {
-            for (const btn of this.proxiedButtons) {
-                await this.subscribeForeignStatesAsync(btn.id);
+            for (const id of this.proxies.keys()) {
+                await this.subscribeForeignStatesAsync(id);
             }
-            this.log.info(`Individual mode: ${this.proxiedButtons.length} buttons proxied`);
         }
+        this.log.info(`Proxying ${this.proxies.size} button(s)`);
+    }
+
+    private async removeObsoleteStates(wanted: Set<string>): Promise<void> {
+        const own = await this.getAdapterObjectsAsync();
+        for (const id of Object.keys(own)) {
+            if (id.startsWith(`${this.namespace}.buttons.`) && !wanted.has(id)) {
+                await this.delForeignObjectAsync(id);
+            }
+        }
+    }
+
+    private writeProxy(id: string, value: ProxyValue): void {
+        // intentionally not setStateChanged: two single presses carry the same value
+        this.setState(id, { val: value, ack: true }).catch((error: Error) =>
+            this.log.error(`Cannot write ${id}: ${error.message}`),
+        );
     }
 
     private onStateChange(id: string, state: ioBroker.State | null | undefined): void {
-        if (!state || state.ack) {
+        const proxy = this.proxies.get(id);
+        if (!proxy || !state || state.ack !== proxy.ack || state.val === null) {
             return;
         }
-
-        const button = this.proxiedButtons.find(b => b.id === id);
-        if (!button) {
-            return;
-        }
-
-        const profile = this.profiles[button.profileName];
-        if (!profile) {
-            return;
-        }
-
-        const value = String(state.val);
-        if (profile.ignoreValues.includes(value)) {
-            return;
-        }
-
-        const count = (this.pressCounts.get(id) || 0) + 1;
-        this.pressCounts.set(id, count);
-
-        if (this.pressTimers.has(id)) {
-            clearTimeout(this.pressTimers.get(id));
-        }
-
-        const timer = setTimeout(() => {
-            this.emitPress(button, profile, count);
-            this.pressCounts.delete(id);
-            this.pressTimers.delete(id);
-        }, 350);
-
-        this.pressTimers.set(id, timer);
+        this.log.debug(`${id}: ${state.val} @ ${state.ts}`);
+        proxy.counter.push(state.val, state.ts);
     }
 
-    private async emitPress(button: ProxiedButton, profile: ButtonProfile, count: number): Promise<void> {
-        let proxyValue: string | undefined;
-        if (count === 2) {
-            proxyValue = profile.doublePressValue;
-        } else if (count === 3) {
-            proxyValue = profile.triplePressValue;
-        } else if (count >= 4) {
-            proxyValue = profile.quadruplePressValue;
+    private async discover(): Promise<Button[]> {
+        const objects: Record<string, ioBroker.Object> = {};
+        for (const type of ['device', 'channel', 'state'] as const) {
+            Object.assign(objects, await this.getForeignObjectsAsync('*', type));
         }
+        return findButtons(objects).filter(button => !button.id.startsWith(`${this.namespace}.`));
+    }
 
-        if (!proxyValue) {
+    /**
+     * Answers the settings page and admin
+     *
+     * @param obj - Message
+     */
+    private async onMessage(obj: ioBroker.Message): Promise<void> {
+        if (!obj.callback) {
             return;
         }
+        if (obj.command === 'getStateUsages') {
+            const { ids } = (obj.message ?? {}) as { ids?: string[] };
+            this.sendTo(obj.from, obj.command, { version: 1, usages: this.stateUsages(ids) }, obj.callback);
+            return;
+        }
+        const data = (obj.message ?? {}) as { namespaces?: string[]; profiles?: { name?: string }[] };
+        let options: { value: string; label: string }[] = [];
 
-        const proxyId = `${button.id.replace(/\./g, '_')}_proxy`;
-        await this.setStateAsync(proxyId, proxyValue, true);
+        try {
+            if (obj.command === 'getNamespaces') {
+                const namespaces = new Set((await this.discover()).map(button => button.namespace));
+                options = [...namespaces].map(value => ({ value, label: value }));
+            } else if (obj.command === 'getButtons') {
+                const filter = data.namespaces ?? [];
+                options = (await this.discover())
+                    .filter(button => !filter.length || filter.includes(button.namespace))
+                    .map(({ id, name, kind }) => ({ value: id, label: `${name} [${kind}] (${id})` }));
+            } else if (obj.command === 'getProfiles') {
+                const profiles = data.profiles ?? this.config.profiles ?? [];
+                options = profiles.flatMap(({ name }) => (name ? [{ value: name, label: name }] : []));
+            }
+        } catch (error) {
+            this.log.error(`Cannot answer "${obj.command}": ${(error as Error).message}`);
+        }
+        this.sendTo(obj.from, obj.command, options, obj.callback);
+    }
+
+    /**
+     * Tells admin which foreign states this instance uses
+     *
+     * @param ids - Only these IDs
+     */
+    private stateUsages(ids?: string[]): ioBroker.StateUsage[] {
+        return (this.config.buttons ?? [])
+            .filter(row => row.id && (!ids || ids.includes(row.id)))
+            .map(row => ({
+                id: row.id,
+                access: ['read', 'trigger'],
+                where: [`Proxied button (profile "${row.profile}")`],
+                active: row.enabled,
+            }));
     }
 
     private onUnload(callback: () => void): void {
         try {
-            // Clear all press timers
-            for (const timer of this.pressTimers.values()) {
-                clearTimeout(timer);
-            }
-            this.pressTimers.clear();
-            this.pressCounts.clear();
-        } catch {
-            // ignore
+            this.proxies.forEach(proxy => proxy.counter.stop());
+        } finally {
+            callback();
         }
-        callback();
     }
 }
 
 if (require.main !== module) {
-    module.exports = (options: Partial<AdapterOptions>) => new ButtonProxyAdapter(options);
+    module.exports = (options: Partial<utils.AdapterOptions> | undefined) => new ButtonProxy(options);
 } else {
-    new ButtonProxyAdapter();
+    (() => new ButtonProxy())();
 }

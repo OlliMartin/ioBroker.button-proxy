@@ -31,6 +31,8 @@ jobs:
           node-version: '22.x'
           # Uncomment the following line if your adapter cannot be installed using 'npm ci'
           # install-command: 'npm install'
+          type-checking: true
+          lint: true
 
   # Runs adapter tests on all supported node versions and OSes
   adapter-tests:
@@ -51,6 +53,7 @@ jobs:
           os: ${{ matrix.os }}
           # Uncomment the following line if your adapter cannot be installed using 'npm ci'
           # install-command: 'npm install'
+          build: true
 
 # TODO: To enable automatic npm releases, set up trusted publishing in your npm account
 # See https://docs.npmjs.com/trusted-publishers for more details
@@ -79,6 +82,7 @@ jobs:
 #          node-version: '22.x'
 #          # Uncomment the following line if your adapter cannot be installed using 'npm ci'
 #          # install-command: 'npm install'
+#          build: true
 #          github-token: ${{ secrets.GITHUB_TOKEN }}
 #
 #          # When using Sentry for error reporting, Sentry can be informed about new releases
@@ -89,5 +93,6 @@ jobs:
 #          # sentry-token: ${{ secrets.SENTRY_AUTH_TOKEN }}
 #          # sentry-project: "iobroker-button-proxy"
 #          # sentry-version-prefix: "iobroker.button-proxy"
+#          # sentry-sourcemap-paths: "build/"
 #          # If your sentry project is linked to a GitHub repository, you can enable the following option
 #          # sentry-github-integration: true

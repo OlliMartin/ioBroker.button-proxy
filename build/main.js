@@ -21,143 +21,143 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var import_adapter_core = require("@iobroker/adapter-core");
-var import_type_detector = __toESM(require("@iobroker/type-detector"));
-class ButtonProxyAdapter extends import_adapter_core.Adapter {
-  detector = new import_type_detector.default();
-  proxiedButtons = [];
-  profiles = {};
-  wildcardMode = false;
-  pressTimers = /* @__PURE__ */ new Map();
-  pressCounts = /* @__PURE__ */ new Map();
+var utils = __toESM(require("@iobroker/adapter-core"));
+var import_discovery = require("./lib/discovery");
+var import_pressCounter = require("./lib/pressCounter");
+var import_profile = require("./lib/profile");
+const MAX_SINGLE_SUBSCRIPTIONS = 10;
+class ButtonProxy extends utils.Adapter {
+  proxies = /* @__PURE__ */ new Map();
   constructor(options = {}) {
     super({ ...options, name: "button-proxy" });
     this.on("ready", this.onReady.bind(this));
     this.on("stateChange", this.onStateChange.bind(this));
-    this.on("message", async (obj) => {
-      if (obj.command === "getNamespaces") {
-        const objects = await this.getForeignObjectsAsync("*", "state");
-        const namespaces = /* @__PURE__ */ new Set();
-        for (const id of Object.keys(objects)) {
-          const parts = id.split(".");
-          if (parts.length >= 2) {
-            namespaces.add(`${parts[0]}.${parts[1]}`);
-          }
-        }
-        this.sendTo(obj.from, obj.command, [...namespaces].sort(), obj.callback);
-      }
-    });
+    this.on("message", this.onMessage.bind(this));
     this.on("unload", this.onUnload.bind(this));
   }
   async onReady() {
-    await this.loadProfiles();
-    await this.discoverAndSubscribeButtons();
-  }
-  async loadProfiles() {
-    this.profiles = this.config.profiles || {};
-    if (!this.profiles.Hue) {
-      this.profiles.Hue = {
-        name: "Hue",
-        doublePressValue: "double",
-        triplePressValue: "triple",
-        quadruplePressValue: "quadruple",
-        ignoreValues: ["release", "0", "false"]
-      };
-    }
-  }
-  async discoverAndSubscribeButtons() {
-    const objects = await this.getForeignObjectsAsync("*", "state");
-    const keys = Object.keys(objects);
-    const usedIds = [];
-    const controls = this.detector.detect({
-      objects,
-      id: "",
-      _keysOptional: keys,
-      _usedIdsOptional: usedIds,
-      allowedTypes: ["button"]
-    }) ?? [];
-    const discoveredButtons = [];
-    for (const control of controls || []) {
-      const stateId = control.states.find((s) => s.id)?.id;
-      if (stateId) {
-        discoveredButtons.push(stateId);
+    const profiles = (0, import_profile.buildProfiles)(this.config.profiles ?? [], this.config.mappings ?? []);
+    const wanted = /* @__PURE__ */ new Set();
+    for (const row of this.config.buttons ?? []) {
+      if (!row.enabled || !row.id) {
+        continue;
       }
+      const profile = profiles.get(row.profile);
+      const source = await this.getForeignObjectAsync(row.id);
+      if (!profile || source?.type !== "state" || row.id.startsWith(`${this.namespace}.`)) {
+        this.log.warn(`Skipping "${row.id}": check that the state exists and profile "${row.profile}" too`);
+        continue;
+      }
+      const target = `buttons.${row.id.replace(this.FORBIDDEN_CHARS, "_").replace(/\./g, "_")}`;
+      wanted.add(`${this.namespace}.${target}`);
+      await this.extendObjectAsync(target, {
+        type: "state",
+        common: { name: row.id, type: "mixed", role: "value", read: true, write: false },
+        native: { source: row.id }
+      });
+      this.proxies.set(row.id, {
+        // writable buttons are pressed by commands, read-only ones report confirmed values
+        ack: !source.common.write,
+        counter: new import_pressCounter.PressCounter(profile, (value) => this.writeProxy(target, value), {
+          set: (callback, ms) => this.setTimeout(callback, ms),
+          clear: (handle) => this.clearTimeout(handle)
+        })
+      });
     }
-    const selectedNamespaces = this.config.selectedNamespaces || [];
-    const optInButtons = this.config.proxiedButtons || [];
-    this.proxiedButtons = optInButtons.filter((b) => {
-      const nsMatch = selectedNamespaces.length === 0 || selectedNamespaces.some((ns) => b.id.startsWith(ns));
-      return nsMatch && discoveredButtons.includes(b.id);
-    });
-    this.wildcardMode = this.proxiedButtons.length > 10;
-    if (this.wildcardMode) {
+    await this.removeObsoleteStates(wanted);
+    if (this.proxies.size > MAX_SINGLE_SUBSCRIPTIONS) {
       await this.subscribeForeignStatesAsync("*");
-      this.log.info(`Wildcard mode active: ${this.proxiedButtons.length} buttons proxied`);
     } else {
-      for (const btn of this.proxiedButtons) {
-        await this.subscribeForeignStatesAsync(btn.id);
+      for (const id of this.proxies.keys()) {
+        await this.subscribeForeignStatesAsync(id);
       }
-      this.log.info(`Individual mode: ${this.proxiedButtons.length} buttons proxied`);
     }
+    this.log.info(`Proxying ${this.proxies.size} button(s)`);
+  }
+  async removeObsoleteStates(wanted) {
+    const own = await this.getAdapterObjectsAsync();
+    for (const id of Object.keys(own)) {
+      if (id.startsWith(`${this.namespace}.buttons.`) && !wanted.has(id)) {
+        await this.delForeignObjectAsync(id);
+      }
+    }
+  }
+  writeProxy(id, value) {
+    this.setState(id, { val: value, ack: true }).catch(
+      (error) => this.log.error(`Cannot write ${id}: ${error.message}`)
+    );
   }
   onStateChange(id, state) {
-    if (!state || state.ack) {
+    const proxy = this.proxies.get(id);
+    if (!proxy || !state || state.ack !== proxy.ack || state.val === null) {
       return;
     }
-    const button = this.proxiedButtons.find((b) => b.id === id);
-    if (!button) {
-      return;
-    }
-    const profile = this.profiles[button.profileName];
-    if (!profile) {
-      return;
-    }
-    const value = String(state.val);
-    if (profile.ignoreValues.includes(value)) {
-      return;
-    }
-    const count = (this.pressCounts.get(id) || 0) + 1;
-    this.pressCounts.set(id, count);
-    if (this.pressTimers.has(id)) {
-      clearTimeout(this.pressTimers.get(id));
-    }
-    const timer = setTimeout(() => {
-      this.emitPress(button, profile, count);
-      this.pressCounts.delete(id);
-      this.pressTimers.delete(id);
-    }, 350);
-    this.pressTimers.set(id, timer);
+    this.log.debug(`${id}: ${state.val} @ ${state.ts}`);
+    proxy.counter.push(state.val, state.ts);
   }
-  async emitPress(button, profile, count) {
-    let proxyValue;
-    if (count === 2) {
-      proxyValue = profile.doublePressValue;
-    } else if (count === 3) {
-      proxyValue = profile.triplePressValue;
-    } else if (count >= 4) {
-      proxyValue = profile.quadruplePressValue;
+  async discover() {
+    const objects = {};
+    for (const type of ["device", "channel", "state"]) {
+      Object.assign(objects, await this.getForeignObjectsAsync("*", type));
     }
-    if (!proxyValue) {
+    return (0, import_discovery.findButtons)(objects).filter((button) => !button.id.startsWith(`${this.namespace}.`));
+  }
+  /**
+   * Answers the settings page and admin
+   *
+   * @param obj - Message
+   */
+  async onMessage(obj) {
+    if (!obj.callback) {
       return;
     }
-    const proxyId = `${button.id.replace(/\./g, "_")}_proxy`;
-    await this.setStateAsync(proxyId, proxyValue, true);
+    if (obj.command === "getStateUsages") {
+      const { ids } = obj.message ?? {};
+      this.sendTo(obj.from, obj.command, { version: 1, usages: this.stateUsages(ids) }, obj.callback);
+      return;
+    }
+    const data = obj.message ?? {};
+    let options = [];
+    try {
+      if (obj.command === "getNamespaces") {
+        const namespaces = new Set((await this.discover()).map((button) => button.namespace));
+        options = [...namespaces].map((value) => ({ value, label: value }));
+      } else if (obj.command === "getButtons") {
+        const filter = data.namespaces ?? [];
+        options = (await this.discover()).filter((button) => !filter.length || filter.includes(button.namespace)).map(({ id, name, kind }) => ({ value: id, label: `${name} [${kind}] (${id})` }));
+      } else if (obj.command === "getProfiles") {
+        const profiles = data.profiles ?? this.config.profiles ?? [];
+        options = profiles.flatMap(({ name }) => name ? [{ value: name, label: name }] : []);
+      }
+    } catch (error) {
+      this.log.error(`Cannot answer "${obj.command}": ${error.message}`);
+    }
+    this.sendTo(obj.from, obj.command, options, obj.callback);
+  }
+  /**
+   * Tells admin which foreign states this instance uses
+   *
+   * @param ids - Only these IDs
+   */
+  stateUsages(ids) {
+    return (this.config.buttons ?? []).filter((row) => row.id && (!ids || ids.includes(row.id))).map((row) => ({
+      id: row.id,
+      access: ["read", "trigger"],
+      where: [`Proxied button (profile "${row.profile}")`],
+      active: row.enabled
+    }));
   }
   onUnload(callback) {
     try {
-      for (const timer of this.pressTimers.values()) {
-        clearTimeout(timer);
-      }
-      this.pressTimers.clear();
-      this.pressCounts.clear();
-    } catch {
+      this.proxies.forEach((proxy) => proxy.counter.stop());
+    } finally {
+      callback();
     }
-    callback();
   }
 }
 if (require.main !== module) {
-  module.exports = (options) => new ButtonProxyAdapter(options);
+  module.exports = (options) => new ButtonProxy(options);
 } else {
-  new ButtonProxyAdapter();
+  (() => new ButtonProxy())();
 }
 //# sourceMappingURL=main.js.map

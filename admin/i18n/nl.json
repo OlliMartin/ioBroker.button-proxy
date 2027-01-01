@@ -1,5 +1,16 @@
 {
-	"button-proxy adapter settings": "Adapterinstellingen voor button-proxy",
-	"option1": "optie1",
-	"option2": "optie2"
+    "Buttons": "Knoppen",
+    "Button": "Knop",
+    "Button profiles": "Knopprofielen",
+    "Namespaces to show": "Te tonen namespaces",
+    "namespaceHelp": "Filtert de knoppenlijst. Leeg toont alles. De instantie moet actief zijn.",
+    "mappingHelp": "Niet vermelde en niet genegeerde waarden worden direct doorgestuurd.",
+    "Active": "Actief",
+    "Profile": "Profiel",
+    "Max. gap (ms)": "Max. tussenpoos (ms)",
+    "Never proxy (comma separated)": "Nooit doorsturen (kommagescheiden)",
+    "Incoming value": "Inkomende waarde",
+    "Double": "Dubbel",
+    "Triple": "Drievoudig",
+    "Quadruple": "Viervoudig"
 }
