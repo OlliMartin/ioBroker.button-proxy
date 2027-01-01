@@ -40,11 +40,14 @@ class ButtonProxyAdapter extends import_adapter_core.Adapter {
         const namespaces = /* @__PURE__ */ new Set();
         for (const id of Object.keys(objects)) {
           const parts = id.split(".");
-          if (parts.length >= 2) namespaces.add(`${parts[0]}.${parts[1]}`);
+          if (parts.length >= 2) {
+            namespaces.add(`${parts[0]}.${parts[1]}`);
+          }
         }
         this.sendTo(obj.from, obj.command, [...namespaces].sort(), obj.callback);
       }
     });
+    this.on("unload", this.onUnload.bind(this));
   }
   async onReady() {
     await this.loadProfiles();
@@ -52,8 +55,8 @@ class ButtonProxyAdapter extends import_adapter_core.Adapter {
   }
   async loadProfiles() {
     this.profiles = this.config.profiles || {};
-    if (!this.profiles["Hue"]) {
-      this.profiles["Hue"] = {
+    if (!this.profiles.Hue) {
+      this.profiles.Hue = {
         name: "Hue",
         doublePressValue: "double",
         triplePressValue: "triple",
@@ -76,7 +79,9 @@ class ButtonProxyAdapter extends import_adapter_core.Adapter {
     const discoveredButtons = [];
     for (const control of controls || []) {
       const stateId = control.states.find((s) => s.id)?.id;
-      if (stateId) discoveredButtons.push(stateId);
+      if (stateId) {
+        discoveredButtons.push(stateId);
+      }
     }
     const selectedNamespaces = this.config.selectedNamespaces || [];
     const optInButtons = this.config.proxiedButtons || [];
@@ -96,13 +101,21 @@ class ButtonProxyAdapter extends import_adapter_core.Adapter {
     }
   }
   onStateChange(id, state) {
-    if (!state || state.ack) return;
+    if (!state || state.ack) {
+      return;
+    }
     const button = this.proxiedButtons.find((b) => b.id === id);
-    if (!button) return;
+    if (!button) {
+      return;
+    }
     const profile = this.profiles[button.profileName];
-    if (!profile) return;
+    if (!profile) {
+      return;
+    }
     const value = String(state.val);
-    if (profile.ignoreValues.includes(value)) return;
+    if (profile.ignoreValues.includes(value)) {
+      return;
+    }
     const count = (this.pressCounts.get(id) || 0) + 1;
     this.pressCounts.set(id, count);
     if (this.pressTimers.has(id)) {
@@ -117,12 +130,29 @@ class ButtonProxyAdapter extends import_adapter_core.Adapter {
   }
   async emitPress(button, profile, count) {
     let proxyValue;
-    if (count === 2) proxyValue = profile.doublePressValue;
-    else if (count === 3) proxyValue = profile.triplePressValue;
-    else if (count >= 4) proxyValue = profile.quadruplePressValue;
-    if (!proxyValue) return;
-    const proxyId = button.id.replace(/\./g, "_") + "_proxy";
+    if (count === 2) {
+      proxyValue = profile.doublePressValue;
+    } else if (count === 3) {
+      proxyValue = profile.triplePressValue;
+    } else if (count >= 4) {
+      proxyValue = profile.quadruplePressValue;
+    }
+    if (!proxyValue) {
+      return;
+    }
+    const proxyId = `${button.id.replace(/\./g, "_")}_proxy`;
     await this.setStateAsync(proxyId, proxyValue, true);
+  }
+  onUnload(callback) {
+    try {
+      for (const timer of this.pressTimers.values()) {
+        clearTimeout(timer);
+      }
+      this.pressTimers.clear();
+      this.pressCounts.clear();
+    } catch {
+    }
+    callback();
   }
 }
 if (require.main !== module) {
