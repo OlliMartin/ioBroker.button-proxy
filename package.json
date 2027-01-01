@@ -30,6 +30,7 @@
     "@alcalzone/release-script-plugin-license": "^5.2.2",
     "@alcalzone/release-script-plugin-manual-review": "^5.2.0",
     "@iobroker/adapter-dev": "^2.0.0",
+    "@iobroker/eslint-config": "^2.3.4",
     "@iobroker/testing": "^6.3.6",
     "@tsconfig/node22": "^22.0.8",
     "@types/iobroker": "npm:@iobroker/types@^8.0.5",
@@ -60,7 +61,8 @@
     "test:integration": "mocha test/integration --exit",
     "test": "npm run test:unit && npm run test:package",
     "translate": "translate-adapter",
-    "release": "release-script"
+    "release": "release-script",
+    "lint": "eslint -c eslint.config.mjs ."
   },
   "bugs": {
     "url": "https://github.com/OlliMartin/ioBroker.button-proxy/issues"
