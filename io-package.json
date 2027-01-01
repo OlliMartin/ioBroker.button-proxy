@@ -63,7 +63,7 @@
         "readme": "https://github.com/OlliMartin/ioBroker.button-proxy/blob/main/README.md",
         "loglevel": "info",
         "tier": 3,
-        "nogit": true,
+        "nogit": false,
         "mode": "daemon",
         "type": "logic",
         "compact": true,
