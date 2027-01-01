@@ -71,7 +71,7 @@ class ButtonProxyAdapter extends Adapter {
             _keysOptional: keys,
             _usedIdsOptional: usedIds,
             allowedTypes: ['button'] as Types[],
-        } as DetectOptions);
+        } as DetectOptions) ?? []; 
 
         const discoveredButtons: string[] = [];
         for (const control of controls || []) {
